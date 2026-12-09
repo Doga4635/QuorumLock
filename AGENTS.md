@@ -14,7 +14,7 @@ Full-stack mini SaaS system managing high-concurrency event ticket/quota reserva
 - `backend/src/Infrastructure`: EF Core `AppDbContext`, MS SQL configurations, migrations, seeded users, webhook HTTP dispatcher with retry logic, background expiration worker.
 - `backend/src/Api`: Thin REST Controllers, global exception handler returning RFC 7807 `ProblemDetails`, JWT auth & RBAC policies.
 - `backend/tests`: Unit tests (state transitions, quota rules) and integration/concurrency tests.
-- `frontend/src`: Typed API client, auth context, feature modules (`events`, `reservations`, `audit-logs`, `webhooks`).
+- `frontend/src`: Typed API client, auth context, feature modules (`events`, `reservations`, `audit-logs`).
 
 ## Core Domain Models & Rules
 1. **EventPool:** `Id`, `Name`, `TotalCapacity`, `RemainingQuota`, `SalesEndsAt`, `RowVersion` (MS SQL `rowversion` concurrency token).
@@ -30,9 +30,9 @@ Full-stack mini SaaS system managing high-concurrency event ticket/quota reserva
      - `Confirmed` -> `Cancelled` (restores `RemainingQuota`)
    - Concurrent quota conflicts must return HTTP `409 Conflict` with `ProblemDetails`.
 3. **User:** Seeded demo users (`Admin`, `Operator`, `Viewer`) authenticating via JWT endpoint (`POST /api/auth/login`).
-   - `Viewer`: Read-only access to event pools, reservations, and audit logs.
+   - `Viewer`: Read-only access to event pools and reservations.
    - `Operator`: Create, confirm, and cancel reservations.
-   - `Admin`: Create/update event pools, manage webhook target config, retry failed webhooks, view all logs.
+   - `Admin`: Create/update event pools, manage webhook target config, retry failed webhooks, and exclusively read audit logs.
 4. **AuditLog:** `Id`, `ActorUserId`, `ActorRole`, `Action`, `EntityType`, `EntityId`, `BeforeState` (JSON), `AfterState` (JSON), `OccurredAt`.
    - Every state-changing operation (quota update, reservation create/confirm/cancel/expire) must persist an `AuditLog` entry with serialized before/after snapshots.
 5. **WebhookDelivery:** `Id`, `EventType`, `TargetUrl`, `Payload` (JSON), `Status` (`Pending`, `Delivered`, `Retrying`, `Failed`), `AttemptCount`, `LastStatusCode`, `LastError`, `CreatedAt`, `LastAttemptAt`.

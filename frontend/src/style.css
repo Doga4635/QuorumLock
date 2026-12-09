@@ -59,9 +59,9 @@
   .pool-footer { @apply mt-1 border-t border-[#e5eeeb] pt-4 text-sm font-medium; }
   .status { @apply inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-slate-700; }
   .status i { @apply size-1.5 rounded-full bg-current; }
-  .status.confirmed, .status.delivered { @apply bg-emerald-100 text-emerald-900; }
-  .status.pending, .status.retrying { @apply bg-amber-100 text-amber-900; }
-  .status.failed, .status.cancelled { @apply bg-rose-100 text-rose-900; }
+  .status.confirmed { @apply bg-emerald-100 text-emerald-900; }
+  .status.pending { @apply bg-amber-100 text-amber-900; }
+  .status.cancelled { @apply bg-rose-100 text-rose-900; }
   .empty { @apply rounded-xl border border-dashed border-slate-300 p-8 text-center text-[#526469]; }
   .notice { @apply mb-4 grid gap-1 rounded-lg border px-4 py-3 text-sm; }
   .notice.error { @apply border-rose-200 bg-rose-50 text-rose-950; }

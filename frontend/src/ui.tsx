@@ -95,7 +95,6 @@ export const date = (value: string | null) => value ? formatter.format(new Date(
 
 const labels: Record<string, string> = {
   Pending: 'Bekliyor', Confirmed: 'Onaylandı', Cancelled: 'İptal edildi', Expired: 'Süresi doldu',
-  Delivered: 'Teslim edildi', Retrying: 'Yeniden deneniyor', Failed: 'Başarısız',
 }
 
 export function Status({ value }: { value: string }) {

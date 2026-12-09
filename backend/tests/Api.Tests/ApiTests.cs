@@ -61,13 +61,24 @@ public sealed class ApiTests : IAsyncLifetime
         await LoginAsync(UserRole.Viewer);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/event-pools")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/reservations")).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/audit-logs")).StatusCode);
         await AssertProblem(await CreateReservationAsync(1, "viewer"), HttpStatusCode.Forbidden);
         await AssertProblem(await client.GetAsync("/api/webhooks"), HttpStatusCode.Forbidden);
 
         await LoginAsync(UserRole.Admin);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/webhooks")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/openapi/v1.json")).StatusCode);
+    }
+
+    [Theory]
+    [InlineData(UserRole.Operator)]
+    [InlineData(UserRole.Viewer)]
+    public async Task Audit_log_listing_returns_forbidden_problem_for_non_admin_roles(UserRole role)
+    {
+        await LoginAsync(role);
+
+        using var response = await client.GetAsync("/api/audit-logs");
+
+        await AssertProblem(response, HttpStatusCode.Forbidden);
     }
 
     [Theory]
@@ -94,6 +105,7 @@ public sealed class ApiTests : IAsyncLifetime
         await AssertProblem(await client.DeleteAsync(url), HttpStatusCode.Forbidden);
 
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(url)).StatusCode);
+        await LoginAsync(UserRole.Admin);
         Assert.Empty((await client.GetFromJsonAsync<AuditLogResponse[]>("/api/audit-logs", JsonOptions))!);
     }
 
@@ -346,6 +358,7 @@ public sealed class ApiTests : IAsyncLifetime
             (await client.PostAsync($"/api/reservations/{reservation.Id}/cancel", null)).StatusCode);
         pool = await client.GetFromJsonAsync<EventPoolResponse>($"/api/event-pools/{poolId}");
         Assert.Equal(2, pool!.RemainingQuota);
+        await LoginAsync(UserRole.Admin);
         var logs = await client.GetFromJsonAsync<List<AuditLogResponse>>("/api/audit-logs", JsonOptions);
         Assert.Single(logs!, log => log.Action == "reservation.created");
     }

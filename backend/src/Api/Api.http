@@ -83,7 +83,7 @@ Authorization: Bearer {{login.response.body.$.accessToken}}
 POST {{baseUrl}}/api/reservations/{{reservationId}}/cancel
 Authorization: Bearer {{login.response.body.$.accessToken}}
 
-### List audit logs
+### List audit logs (Admin only; Operator and Viewer receive 403)
 GET {{baseUrl}}/api/audit-logs
 Authorization: Bearer {{login.response.body.$.accessToken}}
 

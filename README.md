@@ -1,6 +1,6 @@
 # QuorumLock
 
-QuorumLock, aynı etkinliğin sınırlı kontenjanına eşzamanlı istekler geldiğinde fazla satış yapmadan rezervasyon tutan bir mini SaaS uygulamasıdır. Bir rezervasyonun nasıl değiştiği denetim kaydından, ilgili bildirimin ulaşıp ulaşmadığı ise webhook teslimat ekranından izlenebilir.
+QuorumLock, aynı etkinliğin sınırlı kontenjanına eşzamanlı istekler geldiğinde fazla satış yapmadan rezervasyon tutan bir mini SaaS uygulamasıdır. Admin, rezervasyon değişikliklerini denetim kayıtlarından, ilgili bildirimlerin durumunu ise webhook API’sinden izleyebilir.
 
 ## Docker ile çalıştırma
 
@@ -68,14 +68,15 @@ Giriş ekranındaki **Kayıt ol** seçeneği veya `POST /api/auth/register` ile 
 
 | İzin | Viewer | Operator | Admin |
 | --- | --- | --- | --- |
-| Havuz, rezervasyon ve audit kaydı okuma | ✓ | ✓ | ✓ |
+| Havuz ve rezervasyon okuma | ✓ | ✓ | ✓ |
+| Denetim kaydı okuma | — | — | ✓ |
 | Rezervasyon oluşturma, onaylama, iptal etme | — | ✓ | ✓ |
 | Havuz oluşturma ve güncelleme | — | — | ✓ |
 | Webhook kayıtları, hedef ayarı ve başarısız teslimatı yeniden sıraya alma | — | — | ✓ |
 
 **AuditLog:** Kota ve rezervasyon değişiklikleri aktör, rol, işlem, varlık kimliği, zaman ve JSON `BeforeState` / `AfterState` anlık görüntüleriyle kaydedilir. Yeni rezervasyonun önceki durumu yoktur; süre dolumunu yapan worker için kullanıcı ve rol boş kalır. Kota değişikliği ve rezervasyon geçişi ayrı kayıtlar olarak incelenebilir. Idempotent tekrar yeni kayıt oluşturmaz.
 
-**Webhook:** Bir hedef URL yapılandırılmışsa `reservation.created`, `reservation.confirmed`, `reservation.cancelled` ve `reservation.expired` olayları aynı veritabanı işleminde kuyruğa yazılır. Compose’ta `WEBHOOK_TARGET_URL`, API doğrudan çalıştırılıyorsa `Webhooks__TargetUrl` ile varsayılan hedef atanır. Admin’in Webhook ekranından veya `PUT /api/webhooks/settings` üzerinden kaydettiği ayar varsayılanı geçersiz kılar; `{"targetUrl":null}` yeni teslimatları durdurur. Hedef değişiklikleri mevcut teslimatları etkilemez.
+**Webhook:** Bir hedef URL yapılandırılmışsa `reservation.created`, `reservation.confirmed`, `reservation.cancelled` ve `reservation.expired` olayları aynı veritabanı işleminde kuyruğa yazılır. Compose’ta `WEBHOOK_TARGET_URL`, API doğrudan çalıştırılıyorsa `Webhooks__TargetUrl` ile varsayılan hedef atanır. Admin’in `PUT /api/webhooks/settings` üzerinden kaydettiği ayar varsayılanı geçersiz kılar; `{"targetUrl":null}` yeni teslimatları durdurur. Hedef değişiklikleri mevcut teslimatları etkilemez.
 
 Arka plan worker’ı HTTP POST gönderir, durum kodunu veya hatayı kaydeder. Başarılı 2xx yanıtı `Delivered`; başarısız denemeler `Retrying` olur. En fazla üç otomatik deneme yapılır; ilk tekrar için en az 30, ikinci tekrar için en az 60 saniye beklenir. Admin, `GET /api/webhooks` ile teslimatları listeleyebilir ve `Failed` durumundaki bir teslimatı `POST /api/webhooks/{id}/retry` ile yeniden sıraya alabilir (`202 Accepted`). Alıcı, tekrarlı teslimatları `X-Webhook-Delivery-Id` ile ayırt edebilir.
 

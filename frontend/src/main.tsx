@@ -1,8 +1,8 @@
-import { StrictMode, useMemo, useState, type FormEvent } from 'react'
+import { StrictMode, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createApi, type Role, type Session } from './api'
 import { AuthProvider, useAuth } from './auth'
-import { AuditLogs, Webhooks } from './monitoring'
+import { AuditLogs } from './audit-logs'
 import { EventPools, Reservations } from './reservations'
 import { ErrorCard } from './ui'
 import './style.css'
@@ -83,23 +83,44 @@ function Login() {
 }
 
 const screens = [
-  { id: 'pools', title: 'Etkinlik havuzları', icon: '▦' },
-  { id: 'reservations', title: 'Rezervasyonlar', icon: '▤' },
-  { id: 'audit', title: 'Denetim kayıtları', icon: '☷' },
-  { id: 'webhooks', title: 'Webhook teslimatları', icon: '↗' },
+  { id: 'pools', path: '/', title: 'Etkinlik havuzları', icon: '▦' },
+  { id: 'reservations', path: '/reservations', title: 'Rezervasyonlar', icon: '☰' },
+  { id: 'audit', path: '/audit-logs', title: 'Denetim kayıtları', icon: '☷' },
 ] as const
 
 function Dashboard({ session }: { session: Session }) {
   const { signOut, expire } = useAuth()
-  const [screen, setScreen] = useState<typeof screens[number]['id']>('pools')
+  const [path, setPath] = useState(() => window.location.pathname)
   const { accessToken, role } = session
   const api = useMemo(() => createApi(accessToken, () => expire(accessToken)), [accessToken, expire])
+  const allowedScreens = screens.filter(item => item.id !== 'audit' || role === 'Admin')
+  const activeScreen = allowedScreens.find(item => item.path === path) ?? screens[0]
+
+  useEffect(() => {
+    function syncPath() {
+      setPath(window.location.pathname)
+    }
+
+    window.addEventListener('popstate', syncPath)
+    return () => window.removeEventListener('popstate', syncPath)
+  }, [])
+
+  useEffect(() => {
+    if (path === activeScreen.path) return
+    window.history.replaceState(null, '', activeScreen.path)
+    setPath(activeScreen.path)
+  }, [path, activeScreen.path])
+
   return <div className="dashboard">
     <aside className="sidebar">
       <Brand />
       <nav aria-label="Ana menü">
-        {screens.filter(item => item.id !== 'webhooks' || role === 'Admin').map(item =>
-          <button key={item.id} aria-current={screen === item.id ? 'page' : undefined} onClick={() => setScreen(item.id)}>
+        {allowedScreens.map(item =>
+          <button key={item.id} aria-current={activeScreen.id === item.id ? 'page' : undefined} onClick={() => {
+            if (path === item.path) return
+            window.history.pushState(null, '', item.path)
+            setPath(item.path)
+          }}>
             <span aria-hidden="true">{item.icon}</span>{item.title}
           </button>)}
       </nav>
@@ -113,10 +134,9 @@ function Dashboard({ session }: { session: Session }) {
       </div>
     </aside>
     <main className="workspace">
-      {screen === 'pools' && <EventPools api={api} role={role} />}
-      {screen === 'reservations' && <Reservations api={api} session={session} />}
-      {screen === 'audit' && <AuditLogs api={api} />}
-      {screen === 'webhooks' && role === 'Admin' && <Webhooks api={api} />}
+      {activeScreen.id === 'pools' && <EventPools api={api} role={role} />}
+      {activeScreen.id === 'reservations' && <Reservations api={api} session={session} />}
+      {activeScreen.id === 'audit' && <AuditLogs api={api} />}
     </main>
   </div>
 }

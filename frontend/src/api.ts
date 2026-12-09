@@ -14,12 +14,6 @@ export type AuditLog = {
   action: string; entityType: string; entityId: string; occurredAt: string
   beforeState: string | null; afterState: string | null
 }
-export type WebhookDelivery = {
-  id: string; eventType: string; targetUrl: string; payload: string
-  status: 'Pending' | 'Delivered' | 'Retrying' | 'Failed'
-  attemptCount: number; lastStatusCode: number | null; lastError: string | null
-  createdAt: string; lastAttemptAt: string | null
-}
 type ProblemDetails = {
   title?: string; detail?: string; errors?: Record<string, string[]>
 }
@@ -80,13 +74,11 @@ export function createApi(token: string, onUnauthorized: () => void) {
     deleteEventPool: (id: string) => send<void>(`event-pools/${id}`, { method: 'DELETE' }),
     reservations: (page: number, signal: AbortSignal) => list<Reservation>('reservations', page, signal),
     auditLogs: (page: number, signal: AbortSignal) => list<AuditLog>('audit-logs', page, signal),
-    webhooks: (page: number, signal: AbortSignal) => list<WebhookDelivery>('webhooks', page, signal),
     eventPool: (id: string, signal: AbortSignal) => send<EventPool>(`event-pools/${id}`, { signal }),
     reserve: (eventPoolId: string, quantity: number, key: string) => send<Reservation>('reservations', {
       method: 'POST', body: JSON.stringify({ eventPoolId, quantity }), headers: { 'Idempotency-Key': key },
     }),
     transition: (id: string, action: 'confirm' | 'cancel') =>
       send<Reservation>(`reservations/${id}/${action}`, { method: 'POST' }),
-    retry: (id: string) => send<void>(`webhooks/${id}/retry`, { method: 'POST' }),
   }
 }
