@@ -1,0 +1,114 @@
+@baseUrl = http://localhost:5000
+@password = {{$processEnv DemoData__Password}}
+@poolId = 00000000-0000-0000-0000-000000000001
+@reservationId = 00000000-0000-0000-0000-000000000002
+@deliveryId = 00000000-0000-0000-0000-000000000003
+@idempotencyKey = manual-example-1
+
+# Start in Development with ConnectionStrings__QuorumLock, Jwt__SigningKey,
+# DemoData__Enabled=true and DemoData__Password set.
+# Run login first, then replace the IDs above with IDs from the relevant responses.
+
+### Admin login (use operator or viewer to check the other roles)
+# @name login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{"username":"admin","password":"{{password}}"}
+
+### Create an operator session (repeating the request returns 409)
+# @name register
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{"username":"new.operator","email":"operator@example.test","password":"{{password}}"}
+
+### Read the account from the registration Location header
+GET {{baseUrl}}/api/auth/me
+Authorization: Bearer {{register.response.body.$.accessToken}}
+
+### Invalid registration returns 400
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{"username":"new.operator","email":"invalid","password":"short"}
+
+### List event pools
+GET {{baseUrl}}/api/event-pools
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### Get event pool (unknown ID returns 404)
+GET {{baseUrl}}/api/event-pools/{{poolId}}
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### Create event pool
+POST {{baseUrl}}/api/event-pools
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{"name":"Workshop","totalCapacity":20,"salesEndsAt":"2030-06-01T15:00:00Z"}
+
+### Update event pool
+PUT {{baseUrl}}/api/event-pools/{{poolId}}
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{"name":"Workshop","totalCapacity":30,"salesEndsAt":"2030-06-01T15:00:00Z"}
+
+### Delete event pool (Admin only; 404 for unknown ID, 409 if any reservations are linked)
+DELETE {{baseUrl}}/api/event-pools/{{poolId}}
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### Reserve (repeat with the same key to replay)
+POST {{baseUrl}}/api/reservations
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Idempotency-Key: {{idempotencyKey}}
+Content-Type: application/json
+
+{"eventPoolId":"{{poolId}}","quantity":2}
+
+### List reservations
+GET {{baseUrl}}/api/reservations
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### Get reservation
+GET {{baseUrl}}/api/reservations/{{reservationId}}
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### Confirm reservation
+POST {{baseUrl}}/api/reservations/{{reservationId}}/confirm
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### Cancel reservation
+POST {{baseUrl}}/api/reservations/{{reservationId}}/cancel
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### List audit logs
+GET {{baseUrl}}/api/audit-logs
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### Get webhook settings
+GET {{baseUrl}}/api/webhooks/settings
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### Update webhook target (null disables new deliveries)
+PUT {{baseUrl}}/api/webhooks/settings
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{"targetUrl":null}
+
+### List webhook deliveries
+GET {{baseUrl}}/api/webhooks
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### Get webhook delivery
+GET {{baseUrl}}/api/webhooks/{{deliveryId}}
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### Queue retry for a failed webhook
+POST {{baseUrl}}/api/webhooks/{{deliveryId}}/retry
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### Missing bearer token returns 401
+GET {{baseUrl}}/api/event-pools
